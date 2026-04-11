@@ -1,0 +1,22 @@
+# Secret — never commit the real token
+.env
+
+# Virtual environment
+.venv/
+
+# SQLite database (your personal word data)
+*.db
+*.db-shm
+*.db-wal
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# macOS
+.DS_Store
+
+# Editor
+.idea/
+.vscode/
+*.swp
