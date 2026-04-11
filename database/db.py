@@ -24,12 +24,14 @@ CREATE TABLE IF NOT EXISTS words (
 
 CREATE_USERS_TABLE = """
 CREATE TABLE IF NOT EXISTS users (
-    user_id          INTEGER PRIMARY KEY,
-    streak           INTEGER NOT NULL DEFAULT 0,
-    last_review_date TEXT,
-    daily_goal       INTEGER NOT NULL DEFAULT 10,
-    reminder_enabled INTEGER NOT NULL DEFAULT 0,
-    reminder_time    TEXT    NOT NULL DEFAULT '09:00'
+    user_id                   INTEGER PRIMARY KEY,
+    streak                    INTEGER NOT NULL DEFAULT 0,
+    last_review_date          TEXT,
+    daily_goal                INTEGER NOT NULL DEFAULT 10,
+    reminder_enabled          INTEGER NOT NULL DEFAULT 0,
+    reminder_time             TEXT    NOT NULL DEFAULT '09:00',
+    grammar_reminder_enabled  INTEGER NOT NULL DEFAULT 0,
+    grammar_reminder_time     TEXT    NOT NULL DEFAULT '09:00'
 );
 """
 
@@ -58,6 +60,14 @@ CREATE INDEX IF NOT EXISTS idx_grammar_progress_user
 
 ADD_TAGS_COLUMN = """
 ALTER TABLE words ADD COLUMN tags TEXT;
+"""
+
+ADD_GRAMMAR_REMINDER_ENABLED_COLUMN = """
+ALTER TABLE users ADD COLUMN grammar_reminder_enabled INTEGER NOT NULL DEFAULT 0;
+"""
+
+ADD_GRAMMAR_REMINDER_TIME_COLUMN = """
+ALTER TABLE users ADD COLUMN grammar_reminder_time TEXT NOT NULL DEFAULT '09:00';
 """
 
 CREATE_GRAMMAR_TOPICS_TABLE = """
@@ -148,6 +158,14 @@ async def init_db() -> None:
             columns = [row[1] for row in await cur.fetchall()]
         if "tags" not in columns:
             await db.execute(ADD_TAGS_COLUMN)
+
+        # Migration: add grammar reminder columns if they don't exist yet
+        async with db.execute("PRAGMA table_info(users)") as cur:
+            user_columns = [row[1] for row in await cur.fetchall()]
+        if "grammar_reminder_enabled" not in user_columns:
+            await db.execute(ADD_GRAMMAR_REMINDER_ENABLED_COLUMN)
+        if "grammar_reminder_time" not in user_columns:
+            await db.execute(ADD_GRAMMAR_REMINDER_TIME_COLUMN)
 
         await db.commit()
 

@@ -64,6 +64,8 @@ class User:
     daily_goal: int
     reminder_enabled: bool
     reminder_time: str
+    grammar_reminder_enabled: bool = False
+    grammar_reminder_time: str = "09:00"
 
     @classmethod
     def from_row(cls, row: aiosqlite.Row) -> "User":
@@ -74,6 +76,8 @@ class User:
             daily_goal=row[3],
             reminder_enabled=bool(row[4]),
             reminder_time=row[5],
+            grammar_reminder_enabled=bool(row[6]) if len(row) > 6 else False,
+            grammar_reminder_time=row[7] if len(row) > 7 else "09:00",
         )
 
 
@@ -358,6 +362,53 @@ async def update_user_reminder(
             (user_id, int(enabled), reminder_time),
         )
         await db.commit()
+
+
+async def update_user_grammar_reminder(
+    user_id: int, enabled: bool, reminder_time: str
+) -> None:
+    async with get_db() as db:
+        await db.execute(
+            """
+            INSERT INTO users (user_id, grammar_reminder_enabled, grammar_reminder_time)
+            VALUES (?, ?, ?)
+            ON CONFLICT(user_id) DO UPDATE SET
+                grammar_reminder_enabled = excluded.grammar_reminder_enabled,
+                grammar_reminder_time    = excluded.grammar_reminder_time
+            """,
+            (user_id, int(enabled), reminder_time),
+        )
+        await db.commit()
+
+
+async def get_users_with_grammar_reminders_due(current_time_hhmm: str) -> list[int]:
+    """Return user_ids whose grammar reminders are enabled and due at current_time_hhmm."""
+    async with get_db() as db:
+        async with db.execute(
+            """
+            SELECT user_id FROM users
+            WHERE grammar_reminder_enabled = 1 AND grammar_reminder_time = ?
+            """,
+            (current_time_hhmm,),
+        ) as cur:
+            rows = await cur.fetchall()
+    return [r[0] for r in rows]
+
+
+async def count_due_grammar_topics(user_id: int) -> int:
+    """Return the number of grammar topics due for review across all levels."""
+    now = datetime.now(timezone.utc).isoformat()
+    async with get_db() as db:
+        async with db.execute(
+            """
+            SELECT COUNT(*) FROM grammar_topics t
+            LEFT JOIN user_grammar_progress p ON t.id = p.topic_id AND p.user_id = ?
+            WHERE p.topic_id IS NULL OR p.next_review_at <= ?
+            """,
+            (user_id, now),
+        ) as cur:
+            row = await cur.fetchone()
+    return row[0] if row else 0
 
 
 async def update_user_goal(user_id: int, daily_goal: int) -> None:

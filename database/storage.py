@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Mapping, Optional
 
 import aiosqlite
 from aiogram.fsm.storage.base import BaseStorage, StateType, StorageKey
@@ -58,7 +58,7 @@ class SqliteStorage(BaseStorage):
             row = await cur.fetchone()
         return row[0] if row else None
 
-    async def set_data(self, key: StorageKey, data: Dict[str, Any]) -> None:
+    async def set_data(self, key: StorageKey, data: Mapping[str, Any]) -> None:
         db = await self._get_db()
         await db.execute(
             """

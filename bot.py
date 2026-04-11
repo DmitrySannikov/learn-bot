@@ -10,7 +10,7 @@ from aiogram.types import BotCommand
 from config import BOT_TOKEN
 from database.db import init_db
 from database.storage import SqliteStorage
-from handlers import add_word, core, edit_word, grammar, list_words, reminder, review, stats
+from handlers import add_word, core, edit_word, grammar, grammar_reminder, list_words, reminder, review, stats
 from services.scheduler import start_scheduler, stop_scheduler
 
 logging.basicConfig(
@@ -29,6 +29,7 @@ async def set_bot_commands(bot: Bot) -> None:
         BotCommand(command="stats", description="Your statistics"),
         BotCommand(command="edit", description="Edit an existing word"),
         BotCommand(command="reminders", description="Configure daily reminders"),
+        BotCommand(command="grammar_reminders", description="Configure grammar reminders"),
         BotCommand(command="stop_review", description="Stop current review session"),
         BotCommand(command="grammar", description="Learn grammar by level"),
         BotCommand(command="help", description="Show help"),
@@ -49,7 +50,8 @@ async def main() -> None:
     dp.include_router(core.router)        # /start, /help
     dp.include_router(list_words.router)  # /list
     dp.include_router(stats.router)       # /stats
-    dp.include_router(reminder.router)    # /reminders
+    dp.include_router(reminder.router)         # /reminders
+    dp.include_router(grammar_reminder.router) # /grammar_reminders
     dp.include_router(grammar.router)     # /grammar + FSM
     dp.include_router(add_word.router)    # /add + FSM
     dp.include_router(edit_word.router)   # /edit + FSM

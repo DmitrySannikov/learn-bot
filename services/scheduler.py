@@ -13,7 +13,12 @@ from datetime import datetime, timezone
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from aiogram import Bot
 
-from database.models import get_due_words, get_users_with_reminders_due
+from database.models import (
+    count_due_grammar_topics,
+    get_due_words,
+    get_users_with_grammar_reminders_due,
+    get_users_with_reminders_due,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +50,30 @@ async def _send_reminders(bot: Bot) -> None:
             logger.warning("Failed to send reminder to user %s: %s", user_id, exc)
 
 
+async def _send_grammar_reminders(bot: Bot) -> None:
+    now_utc = datetime.now(timezone.utc)
+    current_hhmm = now_utc.strftime("%H:%M")
+
+    user_ids = await get_users_with_grammar_reminders_due(current_hhmm)
+    if not user_ids:
+        return
+
+    for user_id in user_ids:
+        try:
+            due_count = await count_due_grammar_topics(user_id)
+            if not due_count:
+                continue
+            await bot.send_message(
+                user_id,
+                f"📚 <b>Grammar reminder!</b>\n\n"
+                f"You have <b>{due_count}</b> grammar topic{'s' if due_count != 1 else ''} due for review.\n\n"
+                "Use /grammar to start practising.",
+                parse_mode="HTML",
+            )
+        except Exception as exc:
+            logger.warning("Failed to send grammar reminder to user %s: %s", user_id, exc)
+
+
 def start_scheduler(bot: Bot) -> AsyncIOScheduler:
     global _scheduler
     _scheduler = AsyncIOScheduler()
@@ -54,6 +83,15 @@ def start_scheduler(bot: Bot) -> AsyncIOScheduler:
         minute="*",
         kwargs={"bot": bot},
         id="daily_reminders",
+        replace_existing=True,
+        misfire_grace_time=30,
+    )
+    _scheduler.add_job(
+        _send_grammar_reminders,
+        trigger="cron",
+        minute="*",
+        kwargs={"bot": bot},
+        id="grammar_reminders",
         replace_existing=True,
         misfire_grace_time=30,
     )
