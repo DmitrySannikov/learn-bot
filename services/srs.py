@@ -8,7 +8,7 @@ Quality scale:
     1 — incorrect response; correct one was remembered
     0 — total blackout
 
-For the bot we map:
+Default quality mapping used when callers don't supply an explicit quality:
     correct   → quality 4
     incorrect → quality 1
 """
@@ -16,6 +16,7 @@ For the bot we map:
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from typing import Optional
 
 
 DEFAULT_EASE = 2.5
@@ -52,9 +53,16 @@ def process_answer(
     interval: int,
     ease: float,
     correct: bool,
+    quality: Optional[int] = None,
 ) -> tuple[int, float, datetime]:
-    """High-level helper: returns (new_interval, new_ease, next_review_at)."""
-    quality = 4 if correct else 1
+    """Return (new_interval, new_ease, next_review_at).
+
+    If `quality` is provided explicitly (0-5) it is used directly.
+    Otherwise quality is derived from the boolean `correct` flag
+    (correct=True → quality 4, correct=False → quality 1).
+    """
+    if quality is None:
+        quality = 4 if correct else 1
     new_interval, new_ease = calculate_next_review(interval, ease, quality)
     next_dt = next_review_datetime(new_interval)
     return new_interval, new_ease, next_dt

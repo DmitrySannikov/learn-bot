@@ -20,12 +20,12 @@ PAGE_SIZE = 8
 
 def _interval_label(days: int) -> str:
     if days == 0:
-        return "новое"
+        return "new"
     if days < 7:
-        return f"{days}д"
+        return f"{days}d"
     if days < 21:
-        return f"{days // 7}нед"
-    return "изучено"
+        return f"{days // 7}w"
+    return "mastered"
 
 
 def _list_markup(
@@ -36,16 +36,17 @@ def _list_markup(
     rows: list[list[InlineKeyboardButton]] = []
 
     for w in words_page:
-        label = f"{w.word} — {w.translation} [{_interval_label(w.interval_days)}]"
+        tag_str = f" [{w.tags}]" if w.tags else ""
+        label = f"{w.word} — {w.translation} [{_interval_label(w.interval_days)}]{tag_str}"
         rows.append(
             [InlineKeyboardButton(text=f"❌ {label}", callback_data=f"del:{w.id}")]
         )
 
     nav: list[InlineKeyboardButton] = []
     if offset > 0:
-        nav.append(InlineKeyboardButton(text="◀️ Назад", callback_data=f"list:{offset - PAGE_SIZE}"))
+        nav.append(InlineKeyboardButton(text="◀️ Back", callback_data=f"list:{offset - PAGE_SIZE}"))
     if offset + PAGE_SIZE < total:
-        nav.append(InlineKeyboardButton(text="Вперёд ▶️", callback_data=f"list:{offset + PAGE_SIZE}"))
+        nav.append(InlineKeyboardButton(text="Next ▶️", callback_data=f"list:{offset + PAGE_SIZE}"))
     if nav:
         rows.append(nav)
 
@@ -60,7 +61,7 @@ async def _send_list(
     total = await count_words(user_id)
 
     if total == 0:
-        text = "Список слов пуст.\n\nДобавьте слова командой /add."
+        text = "Your word list is empty.\n\nAdd words with /add."
         if isinstance(target, Message):
             await target.answer(text)
         else:
@@ -71,7 +72,7 @@ async def _send_list(
     start = offset + 1
     end = offset + len(page)
 
-    header = f"<b>Ваши слова</b> ({start}–{end} из {total})\n\nНажмите на слово, чтобы удалить его:"
+    header = f"<b>Your words</b> ({start}–{end} of {total})\n\nTap a word to delete it:"
     markup = _list_markup(page, offset, total)
 
     if isinstance(target, Message):
@@ -82,7 +83,7 @@ async def _send_list(
         )
 
 
-# ── /list command ─────────────────────────────────────────────────────────────
+# ── /list command ──────────────────────────────────────────────────────────────
 
 
 @router.message(Command("list"))
@@ -90,7 +91,7 @@ async def cmd_list(message: Message) -> None:
     await _send_list(message, message.from_user.id, offset=0)  # type: ignore[union-attr]
 
 
-# ── Pagination ────────────────────────────────────────────────────────────────
+# ── Pagination ─────────────────────────────────────────────────────────────────
 
 
 @router.callback_query(F.data.startswith("list:"))
@@ -100,7 +101,7 @@ async def handle_pagination(cq: CallbackQuery) -> None:
     await _send_list(cq, cq.from_user.id, offset=offset)
 
 
-# ── Delete ────────────────────────────────────────────────────────────────────
+# ── Delete ─────────────────────────────────────────────────────────────────────
 
 
 @router.callback_query(F.data.startswith("del:"))
@@ -109,7 +110,6 @@ async def handle_delete(cq: CallbackQuery) -> None:
     user_id = cq.from_user.id
     deleted = await delete_word(word_id, user_id)
 
-    await cq.answer("Удалено." if deleted else "Слово не найдено.")
+    await cq.answer("Deleted." if deleted else "Word not found.")
 
-    # Refresh list from the beginning
     await _send_list(cq, user_id, offset=0)
