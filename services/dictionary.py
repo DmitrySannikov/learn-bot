@@ -1,6 +1,6 @@
 """Dictionary API helpers.
 
-- Translation suggestion: MyMemory API (free, no key required for light use)
+- Translation suggestion: Lingva Translate API (free, wraps Google Translate, no key required)
 - Example sentence: Free Dictionary API (dictionaryapi.dev)
 
 All functions return None on any failure so callers can treat suggestions as optional.
@@ -16,7 +16,7 @@ import aiohttp
 
 logger = logging.getLogger(__name__)
 
-_MYMEMORY_URL = "https://api.mymemory.translated.net/get"
+_LINGVA_URL = "https://lingva.ml/api/v1/en/ru/{word}"
 _FREEDICT_URL = "https://api.dictionaryapi.dev/api/v2/entries/en/{word}"
 
 _TIMEOUT = aiohttp.ClientTimeout(total=5)
@@ -24,16 +24,13 @@ _TIMEOUT = aiohttp.ClientTimeout(total=5)
 
 async def _fetch_translation(session: aiohttp.ClientSession, word: str) -> Optional[str]:
     try:
-        async with session.get(
-            _MYMEMORY_URL,
-            params={"q": word, "langpair": "en|ru"},
-            timeout=_TIMEOUT,
-        ) as resp:
+        url = _LINGVA_URL.format(word=word.lower())
+        async with session.get(url, timeout=_TIMEOUT) as resp:
             if resp.status != 200:
                 return None
             data = await resp.json(content_type=None)
-            translation: str = data.get("responseData", {}).get("translatedText", "")
-            if translation and translation.upper() != word.upper():
+            translation: str = data.get("translation", "")
+            if translation and translation.lower() != word.lower():
                 return translation.lower()
     except Exception as exc:
         logger.debug("Translation lookup failed: %s", exc)
