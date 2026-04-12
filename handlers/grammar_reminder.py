@@ -17,6 +17,7 @@ from aiogram.types import (
 )
 
 from database.models import get_user, update_user_grammar_reminder, upsert_user
+from services.reminder_base import parse_hhmm
 
 router = Router()
 
@@ -103,23 +104,13 @@ async def handle_set_time(cq: CallbackQuery, state: FSMContext) -> None:
 
 @router.message(GrammarReminderStates.waiting_for_time)
 async def process_time(message: Message, state: FSMContext) -> None:
-    text = (message.text or "").strip()
-
-    parts = text.split(":")
-    valid = (
-        len(parts) == 2
-        and parts[0].isdigit()
-        and parts[1].isdigit()
-        and 0 <= int(parts[0]) <= 23
-        and 0 <= int(parts[1]) <= 59
-    )
-    if not valid:
+    reminder_time = parse_hhmm(message.text or "")
+    if reminder_time is None:
         await message.answer(
             "Invalid format. Please use HH:MM, e.g. <code>09:00</code>.", parse_mode="HTML"
         )
         return
 
-    reminder_time = f"{int(parts[0]):02d}:{int(parts[1]):02d}"
     user_id = message.from_user.id  # type: ignore[union-attr]
     await update_user_grammar_reminder(user_id, enabled=True, reminder_time=reminder_time)
     await state.clear()

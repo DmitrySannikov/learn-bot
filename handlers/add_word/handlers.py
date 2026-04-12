@@ -3,64 +3,24 @@ from __future__ import annotations
 from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
-from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import (
     CallbackQuery,
-    InlineKeyboardButton,
-    InlineKeyboardMarkup,
-    KeyboardButton,
     Message,
-    ReplyKeyboardMarkup,
     ReplyKeyboardRemove,
 )
 
 from database.models import add_word, upsert_user
+from handlers.add_word.keyboards import (
+    CANCEL_LABEL,
+    SKIP_LABEL,
+    cancel_keyboard,
+    skip_keyboard,
+    suggestion_markup,
+)
+from handlers.add_word.states import AddWordStates
 from services.dictionary import lookup
 
 router = Router()
-
-SKIP_LABEL = "Skip"
-CANCEL_LABEL = "Cancel"
-
-
-class AddWordStates(StatesGroup):
-    waiting_for_word = State()
-    waiting_for_suggestion = State()
-    waiting_for_translation = State()
-    waiting_for_example = State()
-    waiting_for_tags = State()
-
-
-def _cancel_keyboard() -> ReplyKeyboardMarkup:
-    return ReplyKeyboardMarkup(
-        keyboard=[[KeyboardButton(text=CANCEL_LABEL)]],
-        resize_keyboard=True,
-        one_time_keyboard=True,
-    )
-
-
-def _skip_keyboard() -> ReplyKeyboardMarkup:
-    return ReplyKeyboardMarkup(
-        keyboard=[[KeyboardButton(text=SKIP_LABEL)], [KeyboardButton(text=CANCEL_LABEL)]],
-        resize_keyboard=True,
-        one_time_keyboard=True,
-    )
-
-
-def _suggestion_markup(translation: str, example: str | None) -> InlineKeyboardMarkup:
-    rows: list[list[InlineKeyboardButton]] = [
-        [InlineKeyboardButton(text=f'Use "{translation}"', callback_data="suggest:use")],
-        [InlineKeyboardButton(text="Enter my own translation", callback_data="suggest:own")],
-    ]
-    if example:
-        rows.insert(
-            1,
-            [InlineKeyboardButton(
-                text=f'Also use example: "{example[:40]}{"…" if len(example) > 40 else ""}"',
-                callback_data="suggest:use_example",
-            )],
-        )
-    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 # ── /add command ──────────────────────────────────────────────────────────────
@@ -72,7 +32,7 @@ async def cmd_add(message: Message, state: FSMContext) -> None:
     await state.set_state(AddWordStates.waiting_for_word)
     await message.answer(
         "Enter the English word or phrase:",
-        reply_markup=_cancel_keyboard(),
+        reply_markup=cancel_keyboard(),
     )
 
 
@@ -91,7 +51,6 @@ async def process_word(message: Message, state: FSMContext) -> None:
 
     await state.update_data(word=text)
 
-    # Look up a translation and example suggestion in parallel
     await message.answer(f"Looking up <b>{text}</b>…", parse_mode="HTML")
     translation, example = await lookup(text)
 
@@ -107,14 +66,14 @@ async def process_word(message: Message, state: FSMContext) -> None:
         await message.answer(
             hint,
             parse_mode="HTML",
-            reply_markup=_suggestion_markup(translation, example),
+            reply_markup=suggestion_markup(translation, example),
         )
     else:
         await state.set_state(AddWordStates.waiting_for_translation)
         await message.answer(
             f"Word: <b>{text}</b>\n\nEnter the translation:",
             parse_mode="HTML",
-            reply_markup=_cancel_keyboard(),
+            reply_markup=cancel_keyboard(),
         )
 
 
@@ -130,7 +89,7 @@ async def suggest_use(cq: CallbackQuery, state: FSMContext) -> None:
     await state.set_state(AddWordStates.waiting_for_example)
     await cq.message.answer(  # type: ignore[union-attr]
         "Add an example sentence (optional):",
-        reply_markup=_skip_keyboard(),
+        reply_markup=skip_keyboard(),
     )
 
 
@@ -146,7 +105,7 @@ async def suggest_use_example(cq: CallbackQuery, state: FSMContext) -> None:
     await cq.message.answer(  # type: ignore[union-attr]
         "Add tags (comma-separated, e.g. <i>business, travel</i>) or skip:",
         parse_mode="HTML",
-        reply_markup=_skip_keyboard(),
+        reply_markup=skip_keyboard(),
     )
 
 
@@ -158,7 +117,7 @@ async def suggest_own(cq: CallbackQuery, state: FSMContext) -> None:
     await cq.message.answer(  # type: ignore[union-attr]
         f"Word: <b>{data.get('word', '')}</b>\n\nEnter your translation:",
         parse_mode="HTML",
-        reply_markup=_cancel_keyboard(),
+        reply_markup=cancel_keyboard(),
     )
 
 
@@ -176,12 +135,11 @@ async def suggestion_text_fallback(message: Message, state: FSMContext) -> None:
         await message.answer("Please tap one of the buttons above, or type your own translation.")
         return
 
-    # Use typed text as the translation and move on.
     await state.update_data(translation=text)
     await state.set_state(AddWordStates.waiting_for_example)
     await message.answer(
         "Add an example sentence (optional):",
-        reply_markup=_skip_keyboard(),
+        reply_markup=skip_keyboard(),
     )
 
 
@@ -205,7 +163,7 @@ async def process_translation(message: Message, state: FSMContext) -> None:
     await state.set_state(AddWordStates.waiting_for_example)
     await message.answer(
         "Add an example sentence (optional):",
-        reply_markup=_skip_keyboard(),
+        reply_markup=skip_keyboard(),
     )
 
 
@@ -224,7 +182,7 @@ async def process_example(message: Message, state: FSMContext) -> None:
     await message.answer(
         "Add tags (comma-separated, e.g. <i>business, travel</i>) or skip:",
         parse_mode="HTML",
-        reply_markup=_skip_keyboard(),
+        reply_markup=skip_keyboard(),
     )
 
 

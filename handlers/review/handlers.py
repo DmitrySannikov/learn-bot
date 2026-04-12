@@ -19,11 +19,8 @@ from typing import Optional
 from aiogram import F, Router
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
-from aiogram.fsm.state import State, StatesGroup
 from aiogram.types import (
     CallbackQuery,
-    InlineKeyboardButton,
-    InlineKeyboardMarkup,
     Message,
     ReplyKeyboardRemove,
 )
@@ -38,6 +35,8 @@ from database.models import (
     update_streak,
     update_word_review,
 )
+from handlers.review.keyboards import choice_markup, quality_markup, stop_markup
+from handlers.review.states import ReviewStates
 from services.srs import process_answer
 
 router = Router()
@@ -45,40 +44,25 @@ router = Router()
 FUZZY_THRESHOLD = 75
 
 
-class ReviewStates(StatesGroup):
-    in_review = State()
-    waiting_type_answer = State()
-    waiting_quality = State()
-
-
 # ── helpers ───────────────────────────────────────────────────────────────────
 
 
-def _stop_markup() -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text="Stop", callback_data="review:stop")]]
-    )
+def _build_feedback(
+    word: Optional[Word],
+    is_correct: bool,
+    correct_translation: str,
+    user_answer: Optional[str] = None,
+) -> str:
+    header = "Correct!" if is_correct else "Incorrect."
+    lines = [f"<b>{header}</b>", ""]
 
-
-def _choice_markup(options: list[str], word_id: int) -> InlineKeyboardMarkup:
-    buttons = [
-        [InlineKeyboardButton(text=opt, callback_data=f"review:choice:{word_id}:{i}")]
-        for i, opt in enumerate(options)
-    ]
-    buttons.append([InlineKeyboardButton(text="Stop", callback_data="review:stop")])
-    return InlineKeyboardMarkup(inline_keyboard=buttons)
-
-
-def _quality_markup(word_id: int) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(text="Easy ✓", callback_data=f"review:quality:{word_id}:5"),
-                InlineKeyboardButton(text="Hard ~", callback_data=f"review:quality:{word_id}:3"),
-                InlineKeyboardButton(text="Wrong ✗", callback_data=f"review:quality:{word_id}:1"),
-            ]
-        ]
-    )
+    if word:
+        lines.append(f"<b>{word.word}</b> — {correct_translation}")
+        if not is_correct and user_answer:
+            lines.append(f"Your answer: {user_answer}")
+        if word.example:
+            lines.append(f"<i>{word.example}</i>")
+    return "\n".join(lines)
 
 
 async def _send_question(
@@ -113,7 +97,7 @@ async def _send_question(
         await send(
             f"{header}Translate to Russian:\n\n<b>{word.word}</b>",
             parse_mode="HTML",
-            reply_markup=_choice_markup(options, word.id),
+            reply_markup=choice_markup(options, word.id),
         )
 
     elif mode == "reverse":
@@ -134,7 +118,7 @@ async def _send_question(
         await send(
             f"{header}What is the English word for:\n\n<b>{word.translation}</b>",
             parse_mode="HTML",
-            reply_markup=_choice_markup(options, word.id),
+            reply_markup=choice_markup(options, word.id),
         )
 
     else:  # type
@@ -149,7 +133,7 @@ async def _send_question(
             f"{header}Translate to Russian:\n\n<b>{word.word}</b>\n\n"
             "(type your answer or /stop_review)",
             parse_mode="HTML",
-            reply_markup=_stop_markup(),
+            reply_markup=stop_markup(),
         )
 
 
@@ -218,7 +202,6 @@ async def _advance_queue(
 async def cmd_review(message: Message, state: FSMContext) -> None:
     user_id = message.from_user.id  # type: ignore[union-attr]
 
-    # Support optional tag filter: /review business
     parts = (message.text or "").split(maxsplit=1)
     tag_filter = parts[1].strip() if len(parts) > 1 else None
 
@@ -356,7 +339,7 @@ async def handle_type_answer(message: Message, state: FSMContext) -> None:
     await message.answer(
         feedback + "\n\nHow well did you recall it?",
         parse_mode="HTML",
-        reply_markup=_quality_markup(word_id),
+        reply_markup=quality_markup(word_id),
     )
 
 
@@ -407,24 +390,3 @@ async def handle_stop(cq: CallbackQuery, state: FSMContext) -> None:
     await cq.message.answer(  # type: ignore[union-attr]
         f"Review stopped.\n\nCorrect: {session_correct}/{done} answered."
     )
-
-
-# ── helpers ────────────────────────────────────────────────────────────────────
-
-
-def _build_feedback(
-    word: Optional[Word],
-    is_correct: bool,
-    correct_translation: str,
-    user_answer: Optional[str] = None,
-) -> str:
-    header = "Correct!" if is_correct else "Incorrect."
-    lines = [f"<b>{header}</b>", ""]
-
-    if word:
-        lines.append(f"<b>{word.word}</b> — {correct_translation}")
-        if not is_correct and user_answer:
-            lines.append(f"Your answer: {user_answer}")
-        if word.example:
-            lines.append(f"<i>{word.example}</i>")
-    return "\n".join(lines)

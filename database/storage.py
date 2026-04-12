@@ -13,6 +13,7 @@ import asyncio
 import json
 from typing import Any, Dict, Mapping, Optional
 
+from aiogram.fsm.state import State
 import aiosqlite
 from aiogram.fsm.storage.base import BaseStorage, StateType, StorageKey
 
@@ -38,7 +39,7 @@ class SqliteStorage(BaseStorage):
         return f"{key.bot_id}:{key.chat_id}:{key.user_id}"
 
     async def set_state(self, key: StorageKey, state: StateType = None) -> None:
-        state_str = state.state if hasattr(state, "state") else (state or None)
+        state_str = state.state if isinstance(state, State) else (state or None)
         db = await self._get_db()
         await db.execute(
             """
