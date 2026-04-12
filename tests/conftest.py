@@ -4,8 +4,9 @@ import os
 # BOT_TOKEN eagerly at import time.
 os.environ.setdefault("BOT_TOKEN", "test:DUMMY_TOKEN")
 
+from unittest.mock import AsyncMock, patch
+
 import pytest
-from unittest.mock import patch, AsyncMock
 
 from database.db import init_db
 

@@ -15,9 +15,7 @@ Default quality mapping used when callers don't supply an explicit quality:
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-from typing import Optional
-
+from datetime import UTC, datetime, timedelta
 
 DEFAULT_EASE = 2.5
 MIN_EASE = 1.3
@@ -46,14 +44,14 @@ def calculate_next_review(
 
 
 def next_review_datetime(interval_days: int) -> datetime:
-    return datetime.now(timezone.utc) + timedelta(days=interval_days)
+    return datetime.now(UTC) + timedelta(days=interval_days)
 
 
 def process_answer(
     interval: int,
     ease: float,
     correct: bool,
-    quality: Optional[int] = None,
+    quality: int | None = None,
 ) -> tuple[int, float, datetime]:
     """Return (new_interval, new_ease, next_review_at).
 

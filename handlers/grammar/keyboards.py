@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
@@ -21,14 +21,10 @@ def level_keyboard() -> InlineKeyboardMarkup:
     buttons: list[InlineKeyboardButton] = []
     for level, active in LEVELS:
         if active:
-            buttons.append(
-                InlineKeyboardButton(text=level, callback_data=f"grammar_level:{level}")
-            )
+            buttons.append(InlineKeyboardButton(text=level, callback_data=f"grammar_level:{level}"))
         else:
             buttons.append(
-                InlineKeyboardButton(
-                    text=f"{level} (coming soon)", callback_data="grammar_noop"
-                )
+                InlineKeyboardButton(text=f"{level} (coming soon)", callback_data="grammar_noop")
             )
     return InlineKeyboardMarkup(inline_keyboard=[buttons])
 
@@ -36,7 +32,7 @@ def level_keyboard() -> InlineKeyboardMarkup:
 def topic_status_icon(progress: Any) -> str:
     if progress is None:
         return "📖"
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if progress.interval_days >= MASTERED_INTERVAL:
         return "✅"
     if progress.next_review_at <= now:
@@ -44,12 +40,8 @@ def topic_status_icon(progress: Any) -> str:
     return "📗"
 
 
-async def topic_list_keyboard(
-    topics: list[GrammarTopic], user_id: int
-) -> InlineKeyboardMarkup:
-    progress_map = await get_grammar_progress_for_topics(
-        user_id, [t.id for t in topics]
-    )
+async def topic_list_keyboard(topics: list[GrammarTopic], user_id: int) -> InlineKeyboardMarkup:
+    progress_map = await get_grammar_progress_for_topics(user_id, [t.id for t in topics])
     rows: list[list[InlineKeyboardButton]] = []
     for topic in topics:
         icon = topic_status_icon(progress_map.get(topic.id))
@@ -76,11 +68,7 @@ def lesson_start_keyboard(topic_id: int) -> InlineKeyboardMarkup:
                     callback_data=f"grammar_start_ex:{topic_id}",
                 )
             ],
-            [
-                InlineKeyboardButton(
-                    text="« Back to topics", callback_data="grammar_back_topics"
-                )
-            ],
+            [InlineKeyboardButton(text="« Back to topics", callback_data="grammar_back_topics")],
         ]
     )
 

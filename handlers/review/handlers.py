@@ -13,8 +13,8 @@ Multiple-choice correct = quality 4, wrong = quality 1.
 
 from __future__ import annotations
 
+import contextlib
 import random
-from typing import Optional
 
 from aiogram import F, Router
 from aiogram.filters import Command
@@ -48,10 +48,10 @@ FUZZY_THRESHOLD = 75
 
 
 def _build_feedback(
-    word: Optional[Word],
+    word: Word | None,
     is_correct: bool,
     correct_translation: str,
-    user_answer: Optional[str] = None,
+    user_answer: str | None = None,
 ) -> str:
     header = "Correct!" if is_correct else "Incorrect."
     lines = [f"<b>{header}</b>", ""]
@@ -74,9 +74,7 @@ async def _send_question(
     total: int,
 ) -> None:
     send = (
-        message_or_cq.answer
-        if isinstance(message_or_cq, Message)
-        else message_or_cq.message.answer  # type: ignore[union-attr]
+        message_or_cq.answer if isinstance(message_or_cq, Message) else message_or_cq.message.answer  # type: ignore[union-attr]
     )
     header = f"<b>Word {question_num}/{total}</b>\n\n"
 
@@ -148,7 +146,7 @@ async def _advance_queue(
     user_id: int = data.get("session_user_id", 0)
 
     # Iterate (not recurse) to skip any words that were deleted mid-session.
-    word: Optional[Word] = None
+    word: Word | None = None
     next_item: dict = {}
     while queue:
         next_item = queue.pop(0)
@@ -159,9 +157,7 @@ async def _advance_queue(
         word = None  # queue exhausted without finding a live word
 
     send = (
-        message_or_cq.answer
-        if isinstance(message_or_cq, Message)
-        else message_or_cq.message.answer  # type: ignore[union-attr]
+        message_or_cq.answer if isinstance(message_or_cq, Message) else message_or_cq.message.answer  # type: ignore[union-attr]
     )
 
     if word is None:
@@ -169,12 +165,14 @@ async def _advance_queue(
 
         new_streak = 0
         if user_id:
-            try:
+            with contextlib.suppress(Exception):
                 new_streak = await update_streak(user_id)
-            except Exception:
-                pass
 
-        streak_line = f"\n🔥 Streak: <b>{new_streak} day{'s' if new_streak != 1 else ''}</b>" if new_streak else ""
+        streak_line = (
+            f"\n🔥 Streak: <b>{new_streak} day{'s' if new_streak != 1 else ''}</b>"
+            if new_streak
+            else ""
+        )
         await send(
             f"Session complete!\n\n"
             f"Correct: <b>{session_correct}/{session_total}</b>"
@@ -217,8 +215,7 @@ async def cmd_review(message: Message, state: FSMContext) -> None:
 
     modes = ["choice", "type", "reverse"]
     queue = [
-        {"id": w.id, "user_id": w.user_id, "mode": modes[i % 3]}
-        for i, w in enumerate(due_words)
+        {"id": w.id, "user_id": w.user_id, "mode": modes[i % 3]} for i, w in enumerate(due_words)
     ]
 
     await state.set_state(ReviewStates.in_review)
@@ -280,10 +277,7 @@ async def handle_choice(cq: CallbackQuery, state: FSMContext) -> None:
     except (IndexError, ValueError):
         return
 
-    if mode == "reverse":
-        correct_answer = data["correct_word"]
-    else:
-        correct_answer = data["correct_translation"]
+    correct_answer = data["correct_word"] if mode == "reverse" else data["correct_translation"]
 
     is_correct = chosen == correct_answer
     quality = 4 if is_correct else 1

@@ -38,8 +38,7 @@ async def cmd_start(message: Message) -> None:
     name = message.from_user.first_name if message.from_user else "there"
     await message.answer(
         f"Hi, {name}!\n\n"
-        "I'll help you memorise English vocabulary using spaced repetition.\n\n"
-        + HELP_TEXT
+        "I'll help you memorise English vocabulary using spaced repetition.\n\n" + HELP_TEXT
     )
 
 

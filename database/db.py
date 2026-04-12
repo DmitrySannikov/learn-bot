@@ -1,8 +1,9 @@
 import json
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import AsyncIterator
 
 import aiosqlite
+
 from config import DB_PATH
 
 CREATE_WORDS_TABLE = """

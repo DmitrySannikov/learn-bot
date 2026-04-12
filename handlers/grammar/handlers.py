@@ -262,7 +262,11 @@ async def cb_answer(callback: CallbackQuery, state: FSMContext) -> None:
 
 @router.callback_query(F.data.startswith("grammar_next:"))
 async def cb_next_exercise(callback: CallbackQuery, state: FSMContext) -> None:
-    next_idx = int(callback.data.split(":")[1]) if callback.data and len(callback.data.split(":")) > 1 else 0
+    next_idx = (
+        int(callback.data.split(":")[1])
+        if callback.data and len(callback.data.split(":")) > 1
+        else 0
+    )
     await callback.message.edit_reply_markup(reply_markup=None)  # type: ignore[union-attr]
     await callback.answer()
     await _send_exercise(callback.message, state, next_idx)  # type: ignore[union-attr]

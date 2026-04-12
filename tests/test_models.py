@@ -4,7 +4,7 @@ Each test gets a fresh, empty SQLite database via the `tmp_db` fixture
 defined in conftest.py.  Grammar seeding is skipped so tests remain fast.
 """
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -177,7 +177,7 @@ class TestDueWords:
 
     async def test_future_word_is_not_due(self, user):
         wid = await add_word(USER_ID, "future", "будущее", None)
-        future = datetime.now(timezone.utc) + timedelta(days=10)
+        future = datetime.now(UTC) + timedelta(days=10)
         await update_word_review(wid, USER_ID, 10, 2.5, future, correct=True)
         due_ids = {w.id for w in await get_due_words(USER_ID)}
         assert wid not in due_ids
@@ -221,15 +221,18 @@ class TestStats:
     async def test_mastered_threshold_is_21_days(self, user):
         wid = await add_word(USER_ID, "master", "мастер", None)
         await update_word_review(
-            wid, USER_ID, 21, 2.5,
-            datetime.now(timezone.utc) + timedelta(days=21),
+            wid,
+            USER_ID,
+            21,
+            2.5,
+            datetime.now(UTC) + timedelta(days=21),
             correct=True,
         )
         assert (await get_stats(USER_ID))["mastered"] == 1
 
     async def test_correct_and_incorrect_counts(self, user):
         wid = await add_word(USER_ID, "w", "с", None)
-        future = datetime.now(timezone.utc) + timedelta(days=1)
+        future = datetime.now(UTC) + timedelta(days=1)
         await update_word_review(wid, USER_ID, 1, 2.5, future, correct=True)
         await update_word_review(wid, USER_ID, 1, 2.5, future, correct=False)
         stats = await get_stats(USER_ID)
@@ -279,7 +282,7 @@ class TestStreak:
 
 class TestUpdateWordReview:
     async def test_persists_interval_ease_and_next_review(self, word_id):
-        future = datetime.now(timezone.utc) + timedelta(days=6)
+        future = datetime.now(UTC) + timedelta(days=6)
         await update_word_review(word_id, USER_ID, 6, 2.6, future, correct=True)
         word = await get_word_by_id(word_id, USER_ID)
         assert word is not None
@@ -289,7 +292,7 @@ class TestUpdateWordReview:
         assert abs((word.next_review_at - future).total_seconds()) < 1
 
     async def test_correct_answer_increments_correct_count(self, word_id):
-        future = datetime.now(timezone.utc) + timedelta(days=1)
+        future = datetime.now(UTC) + timedelta(days=1)
         await update_word_review(word_id, USER_ID, 1, 2.5, future, correct=True)
         word = await get_word_by_id(word_id, USER_ID)
         assert word is not None
@@ -297,7 +300,7 @@ class TestUpdateWordReview:
         assert word.incorrect_count == 0
 
     async def test_incorrect_answer_increments_incorrect_count(self, word_id):
-        future = datetime.now(timezone.utc) + timedelta(days=1)
+        future = datetime.now(UTC) + timedelta(days=1)
         await update_word_review(word_id, USER_ID, 1, 2.5, future, correct=False)
         word = await get_word_by_id(word_id, USER_ID)
         assert word is not None
@@ -305,7 +308,7 @@ class TestUpdateWordReview:
         assert word.correct_count == 0
 
     async def test_counts_accumulate_across_multiple_reviews(self, word_id):
-        future = datetime.now(timezone.utc) + timedelta(days=1)
+        future = datetime.now(UTC) + timedelta(days=1)
         await update_word_review(word_id, USER_ID, 1, 2.5, future, correct=True)
         await update_word_review(word_id, USER_ID, 1, 2.5, future, correct=True)
         await update_word_review(word_id, USER_ID, 1, 2.5, future, correct=False)

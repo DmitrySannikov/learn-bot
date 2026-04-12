@@ -34,18 +34,18 @@ def _grammar_reminder_markup(enabled: bool, reminder_time: str) -> InlineKeyboar
         [InlineKeyboardButton(text=toggle_text, callback_data=toggle_cb)],
     ]
     if enabled:
-        rows.append([
-            InlineKeyboardButton(
-                text=f"⏰ Change time (currently {reminder_time} UTC)",
-                callback_data="grammar_reminder:set_time",
-            )
-        ])
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    text=f"⏰ Change time (currently {reminder_time} UTC)",
+                    callback_data="grammar_reminder:set_time",
+                )
+            ]
+        )
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-async def _show_grammar_reminder_settings(
-    target: Message | CallbackQuery, user_id: int
-) -> None:
+async def _show_grammar_reminder_settings(target: Message | CallbackQuery, user_id: int) -> None:
     user = await get_user(user_id)
     enabled = user.grammar_reminder_enabled if user else False
     reminder_time = user.grammar_reminder_time if user else "09:00"

@@ -57,14 +57,19 @@ async def cmd_stats(message: Message) -> None:
     ]
 
     if due > 0:
-        lines += ["", f"You have <b>{due}</b> word{'s' if due != 1 else ''} ready for review. /review"]
+        lines += [
+            "",
+            f"You have <b>{due}</b> word{'s' if due != 1 else ''} ready for review. /review",
+        ]
     elif total == 0:
         lines += ["", "Add your first word with /add!"]
     else:
         lines += ["", "Great work, everything reviewed for today!"]
 
     markup = InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text="Set daily goal", callback_data="stats:set_goal")]]
+        inline_keyboard=[
+            [InlineKeyboardButton(text="Set daily goal", callback_data="stats:set_goal")]
+        ]
     )
     await message.answer("\n".join(lines), parse_mode="HTML", reply_markup=markup)
 

@@ -3,8 +3,7 @@ from __future__ import annotations
 import json
 import random
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta, timezone
-from typing import Optional
+from datetime import UTC, date, datetime, timedelta
 
 import aiosqlite
 
@@ -17,24 +16,24 @@ class Word:
     user_id: int
     word: str
     translation: str
-    example: Optional[str]
+    example: str | None
     interval_days: int
     ease_factor: float
     next_review_at: datetime
     correct_count: int
     incorrect_count: int
     created_at: datetime
-    tags: Optional[str] = None
+    tags: str | None = None
 
     @staticmethod
     def _parse_dt(value: str) -> datetime:
         try:
-            return datetime.fromisoformat(value).replace(tzinfo=timezone.utc)
+            return datetime.fromisoformat(value).replace(tzinfo=UTC)
         except ValueError:
-            return datetime.now(timezone.utc)
+            return datetime.now(UTC)
 
     @classmethod
-    def from_row(cls, row: aiosqlite.Row) -> "Word":
+    def from_row(cls, row: aiosqlite.Row) -> Word:
         return cls(
             id=row[0],
             user_id=row[1],
@@ -60,7 +59,7 @@ class Word:
 class User:
     user_id: int
     streak: int
-    last_review_date: Optional[str]
+    last_review_date: str | None
     daily_goal: int
     reminder_enabled: bool
     reminder_time: str
@@ -68,7 +67,7 @@ class User:
     grammar_reminder_time: str = "09:00"
 
     @classmethod
-    def from_row(cls, row: aiosqlite.Row) -> "User":
+    def from_row(cls, row: aiosqlite.Row) -> User:
         return cls(
             user_id=row[0],
             streak=row[1],
@@ -92,10 +91,10 @@ async def add_word(
     user_id: int,
     word: str,
     translation: str,
-    example: Optional[str],
-    tags: Optional[str] = None,
+    example: str | None,
+    tags: str | None = None,
 ) -> int:
-    now = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(UTC).isoformat()
     async with get_db() as db:
         cursor = await db.execute(
             """
@@ -108,7 +107,7 @@ async def add_word(
         return cursor.lastrowid  # type: ignore[return-value]
 
 
-async def get_word_by_id(word_id: int, user_id: int) -> Optional[Word]:
+async def get_word_by_id(word_id: int, user_id: int) -> Word | None:
     async with get_db() as db:
         db.row_factory = aiosqlite.Row
         async with db.execute(
@@ -131,11 +130,11 @@ async def get_all_words(user_id: int, offset: int = 0, limit: int = 10) -> list[
 
 
 async def count_words(user_id: int) -> int:
-    async with get_db() as db:
-        async with db.execute(
-            "SELECT COUNT(*) FROM words WHERE user_id = ?", (user_id,)
-        ) as cur:
-            row = await cur.fetchone()
+    async with (
+        get_db() as db,
+        db.execute("SELECT COUNT(*) FROM words WHERE user_id = ?", (user_id,)) as cur,
+    ):
+        row = await cur.fetchone()
     return row[0] if row else 0
 
 
@@ -191,9 +190,9 @@ async def update_word(
     return cursor.rowcount > 0
 
 
-async def get_due_words(user_id: int, limit: int = 20, tag: Optional[str] = None) -> list[Word]:
+async def get_due_words(user_id: int, limit: int = 20, tag: str | None = None) -> list[Word]:
     """Return words whose next_review_at is now or in the past, optionally filtered by tag."""
-    now = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(UTC).isoformat()
     async with get_db() as db:
         db.row_factory = aiosqlite.Row
         if tag:
@@ -222,28 +221,28 @@ async def get_due_words(user_id: int, limit: int = 20, tag: Optional[str] = None
     return [Word.from_row(r) for r in rows]
 
 
-async def get_random_translations(
-    user_id: int, exclude_id: int, count: int = 3
-) -> list[str]:
-    async with get_db() as db:
-        async with db.execute(
+async def get_random_translations(user_id: int, exclude_id: int, count: int = 3) -> list[str]:
+    async with (
+        get_db() as db,
+        db.execute(
             "SELECT translation FROM words WHERE user_id = ? AND id != ? ORDER BY RANDOM() LIMIT ?",
             (user_id, exclude_id, count),
-        ) as cur:
-            rows = await cur.fetchall()
+        ) as cur,
+    ):
+        rows = await cur.fetchall()
     return [r[0] for r in rows]
 
 
-async def get_random_words(
-    user_id: int, exclude_id: int, count: int = 3
-) -> list[str]:
+async def get_random_words(user_id: int, exclude_id: int, count: int = 3) -> list[str]:
     """Return random English words for reverse-mode distractors."""
-    async with get_db() as db:
-        async with db.execute(
+    async with (
+        get_db() as db,
+        db.execute(
             "SELECT word FROM words WHERE user_id = ? AND id != ? ORDER BY RANDOM() LIMIT ?",
             (user_id, exclude_id, count),
-        ) as cur:
-            rows = await cur.fetchall()
+        ) as cur,
+    ):
+        rows = await cur.fetchall()
     return [r[0] for r in rows]
 
 
@@ -271,12 +270,14 @@ async def update_word_review(
 
 async def get_all_tags(user_id: int) -> list[str]:
     """Return a deduplicated sorted list of all tags used by a user."""
-    async with get_db() as db:
-        async with db.execute(
+    async with (
+        get_db() as db,
+        db.execute(
             "SELECT tags FROM words WHERE user_id = ? AND tags IS NOT NULL",
             (user_id,),
-        ) as cur:
-            rows = await cur.fetchall()
+        ) as cur,
+    ):
+        rows = await cur.fetchall()
     tag_set: set[str] = set()
     for (tags_str,) in rows:
         for t in tags_str.split(","):
@@ -287,11 +288,9 @@ async def get_all_tags(user_id: int) -> list[str]:
 
 
 async def get_stats(user_id: int) -> dict:
-    now = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(UTC).isoformat()
     async with get_db() as db:
-        async with db.execute(
-            "SELECT COUNT(*) FROM words WHERE user_id = ?", (user_id,)
-        ) as cur:
+        async with db.execute("SELECT COUNT(*) FROM words WHERE user_id = ?", (user_id,)) as cur:
             row = await cur.fetchone()
             total = row[0] if row else 0
 
@@ -331,25 +330,19 @@ async def get_stats(user_id: int) -> dict:
 
 async def upsert_user(user_id: int) -> None:
     async with get_db() as db:
-        await db.execute(
-            "INSERT OR IGNORE INTO users (user_id) VALUES (?)", (user_id,)
-        )
+        await db.execute("INSERT OR IGNORE INTO users (user_id) VALUES (?)", (user_id,))
         await db.commit()
 
 
-async def get_user(user_id: int) -> Optional[User]:
+async def get_user(user_id: int) -> User | None:
     async with get_db() as db:
         db.row_factory = aiosqlite.Row
-        async with db.execute(
-            "SELECT * FROM users WHERE user_id = ?", (user_id,)
-        ) as cur:
+        async with db.execute("SELECT * FROM users WHERE user_id = ?", (user_id,)) as cur:
             row = await cur.fetchone()
     return User.from_row(row) if row else None
 
 
-async def update_user_reminder(
-    user_id: int, enabled: bool, reminder_time: str
-) -> None:
+async def update_user_reminder(user_id: int, enabled: bool, reminder_time: str) -> None:
     async with get_db() as db:
         await db.execute(
             """
@@ -364,9 +357,7 @@ async def update_user_reminder(
         await db.commit()
 
 
-async def update_user_grammar_reminder(
-    user_id: int, enabled: bool, reminder_time: str
-) -> None:
+async def update_user_grammar_reminder(user_id: int, enabled: bool, reminder_time: str) -> None:
     async with get_db() as db:
         await db.execute(
             """
@@ -383,31 +374,35 @@ async def update_user_grammar_reminder(
 
 async def get_users_with_grammar_reminders_due(current_time_hhmm: str) -> list[int]:
     """Return user_ids whose grammar reminders are enabled and due at current_time_hhmm."""
-    async with get_db() as db:
-        async with db.execute(
+    async with (
+        get_db() as db,
+        db.execute(
             """
             SELECT user_id FROM users
             WHERE grammar_reminder_enabled = 1 AND grammar_reminder_time = ?
             """,
             (current_time_hhmm,),
-        ) as cur:
-            rows = await cur.fetchall()
+        ) as cur,
+    ):
+        rows = await cur.fetchall()
     return [r[0] for r in rows]
 
 
 async def count_due_grammar_topics(user_id: int) -> int:
     """Return the number of grammar topics due for review across all levels."""
-    now = datetime.now(timezone.utc).isoformat()
-    async with get_db() as db:
-        async with db.execute(
+    now = datetime.now(UTC).isoformat()
+    async with (
+        get_db() as db,
+        db.execute(
             """
             SELECT COUNT(*) FROM grammar_topics t
             LEFT JOIN user_grammar_progress p ON t.id = p.topic_id AND p.user_id = ?
             WHERE p.topic_id IS NULL OR p.next_review_at <= ?
             """,
             (user_id, now),
-        ) as cur:
-            row = await cur.fetchone()
+        ) as cur,
+    ):
+        row = await cur.fetchone()
     return row[0] if row else 0
 
 
@@ -438,10 +433,7 @@ async def update_streak(user_id: int) -> int:
     if last == today:
         return user.streak if user else 1
 
-    if last == yesterday:
-        new_streak = (user.streak if user else 0) + 1
-    else:
-        new_streak = 1
+    new_streak = (user.streak if user else 0) + 1 if last == yesterday else 1
 
     async with get_db() as db:
         await db.execute(
@@ -460,15 +452,17 @@ async def update_streak(user_id: int) -> int:
 
 async def get_users_with_reminders_due(current_time_hhmm: str) -> list[int]:
     """Return user_ids whose reminders are enabled and whose reminder_time matches current_time_hhmm."""
-    async with get_db() as db:
-        async with db.execute(
+    async with (
+        get_db() as db,
+        db.execute(
             """
             SELECT user_id FROM users
             WHERE reminder_enabled = 1 AND reminder_time = ?
             """,
             (current_time_hhmm,),
-        ) as cur:
-            rows = await cur.fetchall()
+        ) as cur,
+    ):
+        rows = await cur.fetchall()
     return [r[0] for r in rows]
 
 
@@ -484,7 +478,7 @@ class GrammarTopic:
     order_num: int
 
     @classmethod
-    def from_row(cls, row: aiosqlite.Row) -> "GrammarTopic":
+    def from_row(cls, row: aiosqlite.Row) -> GrammarTopic:
         return cls(
             id=row[0],
             level=row[1],
@@ -504,7 +498,7 @@ class GrammarExercise:
     hint: str
 
     @classmethod
-    def from_row(cls, row: aiosqlite.Row) -> "GrammarExercise":
+    def from_row(cls, row: aiosqlite.Row) -> GrammarExercise:
         return cls(
             id=row[0],
             topic_id=row[1],
@@ -528,12 +522,12 @@ class UserGrammarProgress:
     @staticmethod
     def _parse_dt(value: str) -> datetime:
         try:
-            return datetime.fromisoformat(value).replace(tzinfo=timezone.utc)
+            return datetime.fromisoformat(value).replace(tzinfo=UTC)
         except ValueError:
-            return datetime.now(timezone.utc)
+            return datetime.now(UTC)
 
     @classmethod
-    def from_row(cls, row: aiosqlite.Row) -> "UserGrammarProgress":
+    def from_row(cls, row: aiosqlite.Row) -> UserGrammarProgress:
         return cls(
             user_id=row[0],
             topic_id=row[1],
@@ -546,46 +540,53 @@ class UserGrammarProgress:
 
 
 async def get_grammar_topics(level: str) -> list[GrammarTopic]:
-    async with get_db() as db:
-        async with db.execute(
+    async with (
+        get_db() as db,
+        db.execute(
             "SELECT id, level, title, explanation, order_num "
             "FROM grammar_topics WHERE level = ? ORDER BY order_num",
             (level,),
-        ) as cur:
-            rows = await cur.fetchall()
+        ) as cur,
+    ):
+        rows = await cur.fetchall()
     return [GrammarTopic.from_row(r) for r in rows]
 
 
-async def get_grammar_topic_by_id(topic_id: int) -> Optional[GrammarTopic]:
-    async with get_db() as db:
-        async with db.execute(
-            "SELECT id, level, title, explanation, order_num "
-            "FROM grammar_topics WHERE id = ?",
+async def get_grammar_topic_by_id(topic_id: int) -> GrammarTopic | None:
+    async with (
+        get_db() as db,
+        db.execute(
+            "SELECT id, level, title, explanation, order_num FROM grammar_topics WHERE id = ?",
             (topic_id,),
-        ) as cur:
-            row = await cur.fetchone()
+        ) as cur,
+    ):
+        row = await cur.fetchone()
     return GrammarTopic.from_row(row) if row else None
 
 
 async def get_grammar_exercises(topic_id: int) -> list[GrammarExercise]:
-    async with get_db() as db:
-        async with db.execute(
+    async with (
+        get_db() as db,
+        db.execute(
             "SELECT id, topic_id, question, options, correct_idx, hint "
             "FROM grammar_exercises WHERE topic_id = ?",
             (topic_id,),
-        ) as cur:
-            rows = await cur.fetchall()
+        ) as cur,
+    ):
+        rows = await cur.fetchall()
     return [GrammarExercise.from_row(r) for r in rows]
 
 
-async def get_exercise_by_id(exercise_id: int) -> Optional[GrammarExercise]:
-    async with get_db() as db:
-        async with db.execute(
+async def get_exercise_by_id(exercise_id: int) -> GrammarExercise | None:
+    async with (
+        get_db() as db,
+        db.execute(
             "SELECT id, topic_id, question, options, correct_idx, hint "
             "FROM grammar_exercises WHERE id = ?",
             (exercise_id,),
-        ) as cur:
-            row = await cur.fetchone()
+        ) as cur,
+    ):
+        row = await cur.fetchone()
     return GrammarExercise.from_row(row) if row else None
 
 
@@ -603,28 +604,30 @@ async def get_grammar_progress_for_topics(
     if not topic_ids:
         return {}
     placeholders = ",".join("?" * len(topic_ids))
-    async with get_db() as db:
-        async with db.execute(
+    async with (
+        get_db() as db,
+        db.execute(
             f"SELECT user_id, topic_id, interval_days, ease_factor, next_review_at, "
             f"correct_count, incorrect_count "
             f"FROM user_grammar_progress WHERE user_id = ? AND topic_id IN ({placeholders})",
             (user_id, *topic_ids),
-        ) as cur:
-            rows = await cur.fetchall()
+        ) as cur,
+    ):
+        rows = await cur.fetchall()
     return {row[1]: UserGrammarProgress.from_row(row) for row in rows}
 
 
-async def get_user_grammar_progress(
-    user_id: int, topic_id: int
-) -> Optional[UserGrammarProgress]:
-    async with get_db() as db:
-        async with db.execute(
+async def get_user_grammar_progress(user_id: int, topic_id: int) -> UserGrammarProgress | None:
+    async with (
+        get_db() as db,
+        db.execute(
             "SELECT user_id, topic_id, interval_days, ease_factor, next_review_at, "
             "correct_count, incorrect_count "
             "FROM user_grammar_progress WHERE user_id = ? AND topic_id = ?",
             (user_id, topic_id),
-        ) as cur:
-            row = await cur.fetchone()
+        ) as cur,
+    ):
+        row = await cur.fetchone()
     return UserGrammarProgress.from_row(row) if row else None
 
 
@@ -666,8 +669,8 @@ async def upsert_grammar_progress(
 
 async def get_due_grammar_topics(user_id: int, level: str) -> list[GrammarTopic]:
     """Return topics for a level that have a review due (or have never been studied)."""
-    now = datetime.now(timezone.utc).isoformat()
-    async with get_db() as db:
+    now = datetime.now(UTC).isoformat()
+    async with get_db() as db:  # noqa: SIM117
         # Topics that either have no progress row, or whose next_review_at has passed
         async with db.execute(
             """

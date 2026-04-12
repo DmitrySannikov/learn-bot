@@ -4,25 +4,25 @@ These tests use plain lists as row stand-ins — aiosqlite.Row supports the
 same __getitem__ / __len__ interface, so no real DB connection is needed.
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from database.models import User, Word
 
 
 def _word_row(tags=None):
     return [
-        1,                          # id
-        42,                         # user_id
-        "hello",                    # word
-        "привет",                   # translation
-        "Hello world",              # example
-        0,                          # interval_days
-        2.5,                        # ease_factor
-        "2024-01-01T12:00:00",      # next_review_at
-        0,                          # correct_count
-        0,                          # incorrect_count
-        "2024-01-01T10:00:00",      # created_at
-        tags,                       # tags
+        1,  # id
+        42,  # user_id
+        "hello",  # word
+        "привет",  # translation
+        "Hello world",  # example
+        0,  # interval_days
+        2.5,  # ease_factor
+        "2024-01-01T12:00:00",  # next_review_at
+        0,  # correct_count
+        0,  # incorrect_count
+        "2024-01-01T10:00:00",  # created_at
+        tags,  # tags
     ]
 
 
@@ -55,15 +55,15 @@ class TestWordTagList:
 class TestWordParseDatetime:
     def test_valid_iso_string_gets_utc_tzinfo(self):
         dt = Word._parse_dt("2024-06-15T10:30:00")
-        assert dt.tzinfo == timezone.utc
+        assert dt.tzinfo == UTC
         assert dt.year == 2024
         assert dt.month == 6
         assert dt.day == 15
 
     def test_invalid_string_falls_back_to_now(self):
-        before = datetime.now(timezone.utc)
+        before = datetime.now(UTC)
         dt = Word._parse_dt("not-a-date")
-        after = datetime.now(timezone.utc)
+        after = datetime.now(UTC)
         assert before <= dt <= after
 
     def test_result_is_always_timezone_aware(self):

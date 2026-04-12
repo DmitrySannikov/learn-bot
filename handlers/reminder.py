@@ -34,12 +34,14 @@ def _reminder_markup(enabled: bool, reminder_time: str) -> InlineKeyboardMarkup:
         [InlineKeyboardButton(text=toggle_text, callback_data=toggle_cb)],
     ]
     if enabled:
-        rows.append([
-            InlineKeyboardButton(
-                text=f"⏰ Change time (currently {reminder_time} UTC)",
-                callback_data="reminder:set_time",
-            )
-        ])
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    text=f"⏰ Change time (currently {reminder_time} UTC)",
+                    callback_data="reminder:set_time",
+                )
+            ]
+        )
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -48,7 +50,11 @@ async def _show_reminder_settings(target: Message | CallbackQuery, user_id: int)
     enabled = user.reminder_enabled if user else False
     reminder_time = user.reminder_time if user else "09:00"
 
-    status = f"🔔 <b>ON</b> — reminds you daily at <b>{reminder_time} UTC</b>" if enabled else "🔕 <b>OFF</b>"
+    status = (
+        f"🔔 <b>ON</b> — reminds you daily at <b>{reminder_time} UTC</b>"
+        if enabled
+        else "🔕 <b>OFF</b>"
+    )
     text = f"<b>Daily reminders</b>\n\nStatus: {status}"
 
     markup = _reminder_markup(enabled, reminder_time)
@@ -100,7 +106,9 @@ async def handle_set_time(cq: CallbackQuery, state: FSMContext) -> None:
 async def process_time(message: Message, state: FSMContext) -> None:
     reminder_time = parse_hhmm(message.text or "")
     if reminder_time is None:
-        await message.answer("Invalid format. Please use HH:MM, e.g. <code>09:00</code>.", parse_mode="HTML")
+        await message.answer(
+            "Invalid format. Please use HH:MM, e.g. <code>09:00</code>.", parse_mode="HTML"
+        )
         return
 
     user_id = message.from_user.id  # type: ignore[union-attr]

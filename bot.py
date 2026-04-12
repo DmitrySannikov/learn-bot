@@ -10,7 +10,17 @@ from aiogram.types import BotCommand
 from config import BOT_TOKEN
 from database.db import init_db
 from database.storage import SqliteStorage
-from handlers import add_word, core, edit_word, grammar, grammar_reminder, list_words, reminder, review, stats
+from handlers import (
+    add_word,
+    core,
+    edit_word,
+    grammar,
+    grammar_reminder,
+    list_words,
+    reminder,
+    review,
+    stats,
+)
 from services.scheduler import start_scheduler, stop_scheduler
 
 logging.basicConfig(
@@ -47,19 +57,19 @@ async def main() -> None:
     dp = Dispatcher(storage=SqliteStorage())
 
     # Pure-command routers first so their handlers always win over FSM-state handlers
-    dp.include_router(core.router)        # /start, /help
+    dp.include_router(core.router)  # /start, /help
     dp.include_router(list_words.router)  # /list
-    dp.include_router(stats.router)       # /stats
-    dp.include_router(reminder.router)         # /reminders
-    dp.include_router(grammar_reminder.router) # /grammar_reminders
-    dp.include_router(grammar.router)     # /grammar + FSM
-    dp.include_router(add_word.router)    # /add + FSM
-    dp.include_router(edit_word.router)   # /edit + FSM
-    dp.include_router(review.router)      # /review, /stop_review + FSM
+    dp.include_router(stats.router)  # /stats
+    dp.include_router(reminder.router)  # /reminders
+    dp.include_router(grammar_reminder.router)  # /grammar_reminders
+    dp.include_router(grammar.router)  # /grammar + FSM
+    dp.include_router(add_word.router)  # /add + FSM
+    dp.include_router(edit_word.router)  # /edit + FSM
+    dp.include_router(review.router)  # /review, /stop_review + FSM
 
     await set_bot_commands(bot)
 
-    scheduler = start_scheduler(bot)
+    start_scheduler(bot)
 
     logger.info("Bot started. Polling…")
 

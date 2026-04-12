@@ -6,7 +6,7 @@ Flow:
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from aiogram import F, Router
@@ -21,7 +21,6 @@ from aiogram.types import (
 )
 
 from database.models import (
-    GrammarExercise,
     GrammarTopic,
     get_due_grammar_topics,
     get_exercise_by_id,
@@ -65,14 +64,10 @@ def _level_keyboard() -> InlineKeyboardMarkup:
     buttons: list[InlineKeyboardButton] = []
     for level, active in LEVELS:
         if active:
-            buttons.append(
-                InlineKeyboardButton(text=level, callback_data=f"grammar_level:{level}")
-            )
+            buttons.append(InlineKeyboardButton(text=level, callback_data=f"grammar_level:{level}"))
         else:
             buttons.append(
-                InlineKeyboardButton(
-                    text=f"{level} (coming soon)", callback_data="grammar_noop"
-                )
+                InlineKeyboardButton(text=f"{level} (coming soon)", callback_data="grammar_noop")
             )
     return InlineKeyboardMarkup(inline_keyboard=[buttons])
 
@@ -82,7 +77,7 @@ def _topic_status_icon(
 ) -> str:
     if progress is None:
         return "📖"
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if progress.interval_days >= MASTERED_INTERVAL:
         return "✅"
     if progress.next_review_at <= now:
@@ -90,12 +85,8 @@ def _topic_status_icon(
     return "📗"
 
 
-async def _topic_list_keyboard(
-    topics: list[GrammarTopic], user_id: int
-) -> InlineKeyboardMarkup:
-    progress_map = await get_grammar_progress_for_topics(
-        user_id, [t.id for t in topics]
-    )
+async def _topic_list_keyboard(topics: list[GrammarTopic], user_id: int) -> InlineKeyboardMarkup:
+    progress_map = await get_grammar_progress_for_topics(user_id, [t.id for t in topics])
     rows: list[list[InlineKeyboardButton]] = []
     for topic in topics:
         icon = _topic_status_icon(progress_map.get(topic.id))
@@ -122,11 +113,7 @@ def _lesson_start_keyboard(topic_id: int) -> InlineKeyboardMarkup:
                     callback_data=f"grammar_start_ex:{topic_id}",
                 )
             ],
-            [
-                InlineKeyboardButton(
-                    text="« Back to topics", callback_data="grammar_back_topics"
-                )
-            ],
+            [InlineKeyboardButton(text="« Back to topics", callback_data="grammar_back_topics")],
         ]
     )
 
@@ -367,10 +354,7 @@ async def cb_answer(callback: CallbackQuery, state: FSMContext) -> None:
     letters = ["A", "B", "C", "D"]
 
     if correct:
-        feedback = (
-            f"✅ <b>Correct!</b>\n\n"
-            f"<b>Hint:</b> {ex.hint}"
-        )
+        feedback = f"✅ <b>Correct!</b>\n\n<b>Hint:</b> {ex.hint}"
         await state.update_data(correct=data.get("correct", 0) + 1)
     else:
         correct_letter = letters[ex.correct_idx]

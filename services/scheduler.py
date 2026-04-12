@@ -8,10 +8,10 @@ if they also have words due for review.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from aiogram import Bot
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
 from database.models import (
     count_due_grammar_topics,
@@ -26,7 +26,7 @@ _scheduler: AsyncIOScheduler | None = None
 
 
 async def _send_reminders(bot: Bot) -> None:
-    now_utc = datetime.now(timezone.utc)
+    now_utc = datetime.now(UTC)
     current_hhmm = now_utc.strftime("%H:%M")
 
     user_ids = await get_users_with_reminders_due(current_hhmm)
@@ -51,7 +51,7 @@ async def _send_reminders(bot: Bot) -> None:
 
 
 async def _send_grammar_reminders(bot: Bot) -> None:
-    now_utc = datetime.now(timezone.utc)
+    now_utc = datetime.now(UTC)
     current_hhmm = now_utc.strftime("%H:%M")
 
     user_ids = await get_users_with_grammar_reminders_due(current_hhmm)

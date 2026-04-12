@@ -11,11 +11,7 @@ FREEDICT_URL = _FREEDICT_URL.format(word=WORD)
 _FREEDICT_PAYLOAD = [
     {
         "meanings": [
-            {
-                "definitions": [
-                    {"definition": "A greeting.", "example": "Hello, how are you?"}
-                ]
-            }
+            {"definitions": [{"definition": "A greeting.", "example": "Hello, how are you?"}]}
         ]
     }
 ]

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import Optional, Tuple
 
 import aiohttp
 
@@ -22,7 +21,7 @@ _FREEDICT_URL = "https://api.dictionaryapi.dev/api/v2/entries/en/{word}"
 _TIMEOUT = aiohttp.ClientTimeout(total=5)
 
 
-async def _fetch_translation(session: aiohttp.ClientSession, word: str) -> Optional[str]:
+async def _fetch_translation(session: aiohttp.ClientSession, word: str) -> str | None:
     try:
         url = _LINGVA_URL.format(word=word.lower())
         async with session.get(url, timeout=_TIMEOUT) as resp:
@@ -37,7 +36,7 @@ async def _fetch_translation(session: aiohttp.ClientSession, word: str) -> Optio
     return None
 
 
-async def _fetch_example(session: aiohttp.ClientSession, word: str) -> Optional[str]:
+async def _fetch_example(session: aiohttp.ClientSession, word: str) -> str | None:
     try:
         url = _FREEDICT_URL.format(word=word.lower())
         async with session.get(url, timeout=_TIMEOUT) as resp:
@@ -57,7 +56,7 @@ async def _fetch_example(session: aiohttp.ClientSession, word: str) -> Optional[
     return None
 
 
-async def lookup(word: str) -> Tuple[Optional[str], Optional[str]]:
+async def lookup(word: str) -> tuple[str | None, str | None]:
     """Return (suggested_translation, suggested_example) for an English word.
 
     Either value may be None if the API call fails or returns nothing useful.

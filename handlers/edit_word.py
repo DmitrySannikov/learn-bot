@@ -39,17 +39,23 @@ class EditStates(StatesGroup):
 def _word_list_markup(words: list, offset: int, total: int) -> InlineKeyboardMarkup:
     rows: list[list[InlineKeyboardButton]] = []
     for w in words:
-        rows.append([
-            InlineKeyboardButton(
-                text=f"{w.word} — {w.translation}",
-                callback_data=f"edit:select:{w.id}",
-            )
-        ])
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    text=f"{w.word} — {w.translation}",
+                    callback_data=f"edit:select:{w.id}",
+                )
+            ]
+        )
     nav: list[InlineKeyboardButton] = []
     if offset > 0:
-        nav.append(InlineKeyboardButton(text="◀️ Back", callback_data=f"edit:page:{offset - PAGE_SIZE}"))
+        nav.append(
+            InlineKeyboardButton(text="◀️ Back", callback_data=f"edit:page:{offset - PAGE_SIZE}")
+        )
     if offset + PAGE_SIZE < total:
-        nav.append(InlineKeyboardButton(text="Next ▶️", callback_data=f"edit:page:{offset + PAGE_SIZE}"))
+        nav.append(
+            InlineKeyboardButton(text="Next ▶️", callback_data=f"edit:page:{offset + PAGE_SIZE}")
+        )
     if nav:
         rows.append(nav)
     rows.append([InlineKeyboardButton(text="Cancel", callback_data="edit:cancel")])
@@ -61,7 +67,9 @@ def _field_markup(word_id: int) -> InlineKeyboardMarkup:
         inline_keyboard=[
             [
                 InlineKeyboardButton(text="Word", callback_data=f"edit:field:{word_id}:word"),
-                InlineKeyboardButton(text="Translation", callback_data=f"edit:field:{word_id}:translation"),
+                InlineKeyboardButton(
+                    text="Translation", callback_data=f"edit:field:{word_id}:translation"
+                ),
             ],
             [
                 InlineKeyboardButton(text="Example", callback_data=f"edit:field:{word_id}:example"),

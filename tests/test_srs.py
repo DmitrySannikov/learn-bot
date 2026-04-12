@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -80,18 +80,18 @@ class TestProcessAnswer:
 
     def test_next_review_is_in_the_future(self):
         _, _, next_dt = process_answer(1, DEFAULT_EASE, correct=True)
-        assert next_dt > datetime.now(timezone.utc)
+        assert next_dt > datetime.now(UTC)
 
 
 class TestNextReviewDatetime:
     def test_returns_future_datetime_for_positive_days(self):
         dt = next_review_datetime(1)
-        assert dt > datetime.now(timezone.utc)
+        assert dt > datetime.now(UTC)
 
     def test_zero_days_is_approximately_now(self):
-        before = datetime.now(timezone.utc)
+        before = datetime.now(UTC)
         dt = next_review_datetime(0)
-        after = datetime.now(timezone.utc)
+        after = datetime.now(UTC)
         assert before <= dt <= after
 
     def test_result_is_timezone_aware(self):

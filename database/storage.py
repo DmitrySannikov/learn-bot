@@ -11,10 +11,11 @@ from __future__ import annotations
 
 import asyncio
 import json
-from typing import Any, Dict, Mapping, Optional
+from collections.abc import Mapping
+from typing import Any
 
-from aiogram.fsm.state import State
 import aiosqlite
+from aiogram.fsm.state import State
 from aiogram.fsm.storage.base import BaseStorage, StateType, StorageKey
 
 from config import DB_PATH
@@ -24,7 +25,7 @@ class SqliteStorage(BaseStorage):
     """Persistent aiosqlite-based FSM storage compatible with aiogram 3.x."""
 
     def __init__(self) -> None:
-        self._db: Optional[aiosqlite.Connection] = None
+        self._db: aiosqlite.Connection | None = None
         self._lock = asyncio.Lock()
 
     async def _get_db(self) -> aiosqlite.Connection:
@@ -51,11 +52,9 @@ class SqliteStorage(BaseStorage):
         )
         await db.commit()
 
-    async def get_state(self, key: StorageKey) -> Optional[str]:
+    async def get_state(self, key: StorageKey) -> str | None:
         db = await self._get_db()
-        async with db.execute(
-            "SELECT state FROM fsm_data WHERE key = ?", (self._key(key),)
-        ) as cur:
+        async with db.execute("SELECT state FROM fsm_data WHERE key = ?", (self._key(key),)) as cur:
             row = await cur.fetchone()
         return row[0] if row else None
 
@@ -71,11 +70,9 @@ class SqliteStorage(BaseStorage):
         )
         await db.commit()
 
-    async def get_data(self, key: StorageKey) -> Dict[str, Any]:
+    async def get_data(self, key: StorageKey) -> dict[str, Any]:
         db = await self._get_db()
-        async with db.execute(
-            "SELECT data FROM fsm_data WHERE key = ?", (self._key(key),)
-        ) as cur:
+        async with db.execute("SELECT data FROM fsm_data WHERE key = ?", (self._key(key),)) as cur:
             row = await cur.fetchone()
         if row and row[0]:
             return json.loads(row[0])

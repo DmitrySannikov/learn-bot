@@ -242,7 +242,6 @@ TOPICS = [
             },
         ],
     },
-
     # ──────────────────────────────────────────────────────────────
     # 2. Modal Perfect
     # ──────────────────────────────────────────────────────────────
@@ -313,7 +312,12 @@ TOPICS = [
             },
             {
                 "question": "He ___ the window — he was with me all evening.",
-                "options": ["must have broken", "can't have broken", "should have broken", "would have broken"],
+                "options": [
+                    "must have broken",
+                    "can't have broken",
+                    "should have broken",
+                    "would have broken",
+                ],
                 "correct": 1,
                 "hint": "Past impossibility based on evidence → 'can't have + past participle'.",
             },
@@ -371,7 +375,12 @@ TOPICS = [
             },
             {
                 "question": "They ___ the wrong address — nobody answered the door.",
-                "options": ["must have had", "should have had", "needn't have had", "can't have had"],
+                "options": [
+                    "must have had",
+                    "should have had",
+                    "needn't have had",
+                    "can't have had",
+                ],
                 "correct": 0,
                 "hint": "Evidence (nobody answered) makes the deduction certain → 'must have had'.",
             },
@@ -453,7 +462,6 @@ TOPICS = [
             },
         ],
     },
-
     # ──────────────────────────────────────────────────────────────
     # 3. Inversion with Negative Adverbials
     # ──────────────────────────────────────────────────────────────
@@ -688,7 +696,6 @@ TOPICS = [
             },
         ],
     },
-
     # ──────────────────────────────────────────────────────────────
     # 4. Cleft Sentences
     # ──────────────────────────────────────────────────────────────
@@ -767,7 +774,12 @@ TOPICS = [
             },
             {
                 "question": "It was ___ that she finally told the truth.",
-                "options": ["when under pressure", "under pressure when", "under pressure", "then under pressure"],
+                "options": [
+                    "when under pressure",
+                    "under pressure when",
+                    "under pressure",
+                    "then under pressure",
+                ],
                 "correct": 2,
                 "hint": "It-cleft emphasises the circumstance: 'It was under pressure that she told the truth.'",
             },
@@ -916,7 +928,6 @@ TOPICS = [
             },
         ],
     },
-
     # ──────────────────────────────────────────────────────────────
     # 5. Advanced Passive – Reporting Verbs
     # ──────────────────────────────────────────────────────────────
@@ -1145,7 +1156,6 @@ TOPICS = [
             },
         ],
     },
-
     # ──────────────────────────────────────────────────────────────
     # 6. Reported Speech (Advanced)
     # ──────────────────────────────────────────────────────────────
@@ -1396,7 +1406,6 @@ TOPICS = [
             },
         ],
     },
-
     # ──────────────────────────────────────────────────────────────
     # 7. Wish / If only
     # ──────────────────────────────────────────────────────────────
@@ -1609,7 +1618,6 @@ TOPICS = [
             },
         ],
     },
-
     # ──────────────────────────────────────────────────────────────
     # 8. Relative Clauses (Defining vs Non-Defining)
     # ──────────────────────────────────────────────────────────────
@@ -1839,7 +1847,6 @@ TOPICS = [
             },
         ],
     },
-
     # ──────────────────────────────────────────────────────────────
     # 9. Gerund vs Infinitive (Advanced – Meaning Changes)
     # ──────────────────────────────────────────────────────────────
@@ -1978,7 +1985,12 @@ TOPICS = [
             },
             {
                 "question": "I didn't ___ offend anyone — it was a misunderstanding. (intended)",
-                "options": ["mean offending", "mean to offend", "mean to offending", "meant offend"],
+                "options": [
+                    "mean offending",
+                    "mean to offend",
+                    "mean to offending",
+                    "meant offend",
+                ],
                 "correct": 1,
                 "hint": "'Mean to do' = intend to do something.",
             },
@@ -2037,7 +2049,6 @@ TOPICS = [
             },
         ],
     },
-
     # ──────────────────────────────────────────────────────────────
     # 10. Emphasis Structures
     # ──────────────────────────────────────────────────────────────
@@ -2156,7 +2167,12 @@ TOPICS = [
             },
             {
                 "question": "She ___ the entire report without any help. (emphasis that she did it alone)",
-                "options": ["wrote herself", "herself wrote", "wrote by herself / wrote herself", "itself wrote"],
+                "options": [
+                    "wrote herself",
+                    "herself wrote",
+                    "wrote by herself / wrote herself",
+                    "itself wrote",
+                ],
                 "correct": 2,
                 "hint": "Emphatic reflexive can follow the verb ('wrote herself') or sit after an adverbial ('by herself').",
             },

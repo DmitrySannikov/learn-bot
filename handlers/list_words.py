@@ -38,9 +38,7 @@ def _list_markup(
     for w in words_page:
         tag_str = f" [{w.tags}]" if w.tags else ""
         label = f"{w.word} — {w.translation} [{_interval_label(w.interval_days)}]{tag_str}"
-        rows.append(
-            [InlineKeyboardButton(text=f"❌ {label}", callback_data=f"del:{w.id}")]
-        )
+        rows.append([InlineKeyboardButton(text=f"❌ {label}", callback_data=f"del:{w.id}")])
 
     nav: list[InlineKeyboardButton] = []
     if offset > 0:
