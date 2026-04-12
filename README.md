@@ -13,42 +13,53 @@ A Telegram bot that helps you learn English vocabulary using **spaced repetition
 - **Word editing** — edit any field of an existing word (word, translation, example, tags) without deleting it
 - **Word list** — paginated list with tags shown and one-tap deletion
 - **Statistics** — total words, mastered words, due words, accuracy, current streak, and daily goal
+- **Grammar lessons** — browse grammar topics organised by CEFR level (B2 available; A2, B1, C1 coming soon); each topic has a full explanation and 20+ exercises tracked with spaced repetition
 - **Daily reminders** — opt-in push notifications at a configurable UTC time when you have words due
+- **Grammar reminders** — separate daily reminders for grammar review, independently toggled and scheduled
 - **Streak tracking** — counts consecutive days you complete a review session
 - **Daily goal** — set a target number of words to review per day
 - **Persistent sessions** — FSM state is stored in SQLite, so an in-progress review survives a bot restart
 
 ## Setup
 
-### 1. Create and activate a virtual environment
+### 1. Create the virtual environment and install dependencies
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
+make venv
+make install-dev
 ```
 
-### 2. Install dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### 3. Configure the bot token
+### 2. Configure the bot token
 
 ```bash
 cp .env.example .env
 # Edit .env and paste your BOT_TOKEN from @BotFather
 ```
 
-### 4. Run
+### 3. Run
 
 ```bash
-python bot.py
+make run
 ```
 
-> **Note:** always activate the virtual environment first (`source .venv/bin/activate`) before running the bot.
-
 The SQLite database (`vocab.db`) is created automatically on first run. Existing databases are migrated automatically (a `tags` column is added if it does not exist).
+
+## Development commands
+
+| Command | Description |
+|---|---|
+| `make venv` | Create `.venv` virtual environment |
+| `make install` | Install production dependencies |
+| `make install-dev` | Install prod + dev dependencies |
+| `make run` | Run the bot |
+| `make test` | Run the test suite |
+| `make lint` | Lint with ruff (auto-fix) |
+| `make format` | Format with ruff |
+| `make typecheck` | Type-check with mypy |
+| `make check` | Run lint + format + typecheck in one go |
+| `make pre-commit-install` | Install git pre-commit hooks |
+| `make pre-commit` | Run pre-commit hooks on all files |
+| `make clean` | Remove `__pycache__`, `.pytest_cache`, etc. |
 
 ## Commands
 
@@ -60,7 +71,9 @@ The SQLite database (`vocab.db`) is created automatically on first run. Existing
 | `/list` | View and delete words |
 | `/stats` | Show statistics, streak, and daily goal |
 | `/edit` | Edit an existing word |
-| `/reminders` | Configure daily review reminders |
+| `/grammar` | Browse and practise grammar topics by CEFR level |
+| `/reminders` | Configure daily vocabulary review reminders |
+| `/grammar_reminders` | Configure daily grammar review reminders |
 | `/stop_review` | Stop the current review session |
 | `/help` | Show help |
 
@@ -104,29 +117,48 @@ Then start a filtered session:
 
 Use `/list` to see which tags a word has. Run `/stats` or `/list` to discover the tags you've created.
 
+## Grammar lessons
+
+Use `/grammar` to browse grammar topics organised by CEFR level. Each topic includes a full explanation followed by a pool of 20+ exercises. The bot tracks your progress per topic using spaced repetition and reminds you when a topic is due for review.
+
+Use `/grammar_reminders` to enable a separate daily notification for grammar at a configurable UTC time.
+
 ## Daily reminders
 
-Use `/reminders` to enable a daily notification at a specific UTC time. The bot will only send a reminder if you actually have words due that day.
+Use `/reminders` to enable a daily notification at a specific UTC time when vocabulary words are due. Use `/grammar_reminders` for a separate grammar reminder on its own schedule. Both reminders only fire when there is actually something to review.
 
 ## Project structure
 
 ```
-bot.py                  entry point
-config.py               env vars and DB path
+bot.py                      entry point
+config.py                   env vars and DB path
 database/
-  db.py                 schema init and migration
-  models.py             dataclasses + all SQL queries
-  storage.py            SQLite-backed FSM storage
+  db.py                     schema init and migration
+  models.py                 dataclasses + all SQL queries
+  storage.py                SQLite-backed FSM storage
 handlers/
-  core.py               /start, /help
-  add_word.py           /add FSM + dictionary suggestion
-  review.py             /review, /stop_review FSM
-  list_words.py         /list with pagination
-  stats.py              /stats + daily goal setting
-  edit_word.py          /edit FSM
-  reminder.py           /reminders settings
+  core.py                   /start, /help
+  add_word/                 /add FSM + dictionary suggestion
+    handlers.py
+    keyboards.py
+    states.py
+  review/                   /review, /stop_review FSM
+    handlers.py
+    keyboards.py
+    states.py
+  grammar.py                /grammar — topic browser (flat handler)
+  grammar/                  grammar exercise FSM
+    handlers.py
+    keyboards.py
+    states.py
+  grammar_reminder.py       /grammar_reminders settings
+  list_words.py             /list with pagination
+  stats.py                  /stats + daily goal setting
+  edit_word.py              /edit FSM
+  reminder.py               /reminders settings
 services/
-  srs.py                SM-2 algorithm
-  dictionary.py         MyMemory + Free Dictionary API
-  scheduler.py          APScheduler reminder job
+  srs.py                    SM-2 algorithm
+  dictionary.py             MyMemory + Free Dictionary API
+  scheduler.py              APScheduler reminder jobs
+  reminder_base.py          shared reminder utilities
 ```
